@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stride – Habit Tracker</title>
+<style>
+:root { --bg:#0a0f1f; --card:rgba(255,255,255,.045); --line:rgba(255,255,255,.09); --text:#e8ecf6; --muted:#8b95ad; }
+* { box-sizing: border-box; }
+body { margin:0; min-height:100vh; color:var(--text); font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+  background: radial-gradient(1200px 600px at 80% -10%, #1b1f4d 0%, transparent 60%), var(--bg); }
+button { font:inherit; color:inherit; cursor:pointer; }
+.c-cyan{--c:#22d3ee} .c-purple{--c:#c084fc} .c-orange{--c:#fb923c} .c-green{--c:#4ade80} .c-pink{--c:#f472b6}
+.muted { color:var(--muted); } .small { font-size:.8rem; }
+
+.app { display:grid; grid-template-columns:230px 1fr; min-height:100vh; }
+.side { padding:1.5rem 1rem; border-right:1px solid var(--line); display:flex; flex-direction:column; background:rgba(0,0,0,.15); }
+.logo { font-size:1.8rem; font-weight:800; margin:0 0 1.25rem .5rem; background:linear-gradient(90deg,#22d3ee,#c084fc); -webkit-background-clip:text; background-clip:text; color:transparent; }
+#nav { display:flex; flex-direction:column; gap:.25rem; }
+.nav { background:none; border:0; text-align:left; padding:.7rem .8rem; border-radius:10px; color:var(--muted); }
+.nav:hover { background:rgba(255,255,255,.06); color:var(--text); }
+.nav.active { background:rgba(255,255,255,.1); color:var(--text); }
+.me { margin-top:auto; display:flex; align-items:center; gap:.7rem; padding:.6rem; border-radius:12px; cursor:pointer; }
+.me:hover { background:rgba(255,255,255,.06); }
+.me small { display:block; color:var(--muted); }
+.avatar { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; font-weight:700; color:#0a0f1f; background:linear-gradient(135deg,#22d3ee,#c084fc); }
+
+main { padding:1.5rem; min-width:0; }
+.head { display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between; margin-bottom:1.25rem; }
+h1 { margin:0; font-size:1.7rem; cursor:pointer; }
+.head p { margin:.2rem 0 0; }
+.pill { display:flex; align-items:center; gap:.6rem; padding:.45rem .9rem; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+#ring { transition:stroke-dashoffset .5s ease; }
+.chips { display:flex; gap:.3rem; padding:.25rem; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+.chip { border:0; background:none; padding:.4rem .8rem; border-radius:9px; color:var(--muted); }
+.chip.on { background:rgba(255,255,255,.12); color:var(--text); }
+.create { border:0; border-radius:12px; padding:.65rem 1.1rem; font-weight:600; color:#06121f; background:linear-gradient(90deg,#22d3ee,#c084fc); transition:.15s; }
+.create:hover { filter:brightness(1.1); transform:translateY(-1px); }
+
+.cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr); gap:1rem; align-items:start; }
+.right { display:flex; flex-direction:column; gap:1rem; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1.1rem; }
+.card h2 { margin:0 0 .9rem; font-size:1.05rem; }
+.empty { color:var(--muted); padding:.5rem 0; } .empty.small { font-size:.85rem; }
+
+.sec { border:1px solid var(--c); border-radius:14px; padding:.8rem; margin-bottom:.8rem; background:rgba(255,255,255,.03); box-shadow:0 0 18px -10px var(--c); }
+.sec-head { font-weight:600; margin-bottom:.4rem; }
+.item { display:flex; align-items:center; gap:.6rem; padding:.4rem .2rem; }
+.check { width:24px; height:24px; padding:0; line-height:1; border-radius:50%; border:2px solid var(--c); background:transparent; color:#06121f; font-weight:800; display:grid; place-items:center; transition:.15s; }
+.item.done .check { background:var(--c); }
+.check:hover { transform:scale(1.12); }
+.iname { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.item.done .iname { color:var(--muted); text-decoration:line-through; }
+.istreak { font-size:.8rem; color:var(--muted); }
+.x { border:0; background:none; color:var(--muted); opacity:0; padding:0 .3rem; }
+.item:hover .x { opacity:1; } .x:hover { color:#f87171; }
+@media (hover:none) { .x { opacity:.6; } }
+
+.wgrid { display:grid; grid-template-columns:minmax(90px,1.4fr) repeat(7,minmax(0,1fr)); align-items:center; row-gap:.55rem; }
+.dow { text-align:center; color:var(--muted); font-size:.85rem; padding-bottom:.4rem; }
+.dow.today { color:var(--text); font-weight:700; }
+.hname { font-size:.9rem; padding-right:.4rem; }
+.cellwrap { display:grid; place-items:center; }
+.cell { width:clamp(24px,3vw,34px); aspect-ratio:1; padding:0; border-radius:50%; border:2px solid #3a455e; background:transparent; color:var(--c); font-weight:800; display:grid; place-items:center; transition:.15s; }
+.cell:hover:not(:disabled) { transform:scale(1.12); border-color:var(--c); }
+.cell.done { border-color:var(--c); box-shadow:0 0 12px -2px var(--c); }
+.cell.future { border-style:dashed; border-color:#2b3550; opacity:.5; cursor:not-allowed; }
+
+.heat { display:grid; grid-template-rows:repeat(7,auto); grid-auto-flow:column; grid-auto-columns:1fr; gap:3px; margin-bottom:.6rem; }
+.hc { aspect-ratio:1; border-radius:3px; background:#19223a; }
+.hc.blank { background:transparent; }
+.hc.l1{background:#4c3b9a} .hc.l2{background:#7c5cf0} .hc.l3{background:#2f9fe0} .hc.l4{background:#22e0b8}
+.hc.now { outline:2px solid #fff; outline-offset:1px; }
+
+.xprow { display:flex; justify-content:space-between; margin-bottom:.5rem; }
+.lvl { color:#22d3ee; font-weight:600; }
+.bar { height:8px; border-radius:99px; background:#19223a; overflow:hidden; }
+.fill { height:100%; background:linear-gradient(90deg,#22d3ee,#c084fc); transition:width .4s ease; }
+
+dialog { border:1px solid var(--line); border-radius:16px; background:#111833; color:var(--text); padding:1.3rem; width:min(420px,92vw); }
+dialog::backdrop { background:rgba(0,0,0,.6); }
+dialog h3 { margin:0 0 1rem; }
+dialog input { width:100%; margin-top:.35rem; padding:.6rem; border-radius:10px; border:1px solid var(--line); background:#0a0f1f; color:var(--text); font-size:1rem; }
+.lbl { margin:1rem 0 .4rem; color:var(--muted); font-size:.85rem; }
+.picker { display:flex; flex-wrap:wrap; gap:.4rem; }
+.opt { border:2px solid transparent; background:rgba(255,255,255,.06); border-radius:10px; padding:.4rem .6rem; font-size:1.05rem; }
+.opt.swatch { width:30px; height:30px; padding:0; border-radius:50%; background:var(--c); }
+.opt.sel { border-color:#fff; }
+.actions { display:flex; justify-content:flex-end; gap:.6rem; margin-top:1.3rem; }
+.ghost { background:none; border:1px solid var(--line); border-radius:12px; padding:.6rem 1rem; }
+
+#toast { position:fixed; bottom:1.5rem; left:50%; transform:translate(-50%,20px); background:#1c2547; border:1px solid var(--line); padding:.6rem 1rem; border-radius:12px; opacity:0; pointer-events:none; transition:.25s; }
+#toast.show { opacity:1; transform:translate(-50%,0); }
+
+@media (max-width:1150px) { .cols { grid-template-columns:1fr; } }
+@media (max-width:800px) { .app { grid-template-columns:1fr; } .side { display:none; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo">Stride ⚡</div>
+    <div id="nav"></div>
+    <div class="me" id="me" title="Click to change your name">
+      <div class="avatar" id="avatar"></div>
+      <div><strong id="meName"></strong><small id="meLvl"></small><small id="meStreak"></small></div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="head">
+      <div>
+        <h1 id="greet" title="Click to change your name"></h1>
+        <p class="muted" id="date"></p>
+      </div>
+      <div class="pill">
+        <svg width="30" height="30" viewBox="0 0 36 36" aria-hidden="true">
+          <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs>
+          <circle cx="18" cy="18" r="15" fill="none" stroke="#243044" stroke-width="4"/>
+          <circle id="ring" cx="18" cy="18" r="15" fill="none" stroke="url(#rg)" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="94.25" transform="rotate(-90 18 18)"/>
+        </svg>
+        <span><b id="pct">0%</b> Today</span>
+        <span class="muted">|</span>
+        <span>🔥 <b id="streak">0</b>-day streak</span>
+      </div>
+      <div class="chips" id="chips"></div>
+      <button class="create" id="openDlg">+ Create Habit</button>
+    </header>
+
+    <div class="cols">
+      <section class="card" id="routine"></section>
+      <section class="card" id="grid"></section>
+      <div class="right">
+        <section class="card" id="heat"></section>
+        <section class="card" id="xp"></section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<dialog id="dlg">
+  <form id="newForm">
+    <h3>Create Habit</h3>
+    <label>Name<input id="hname" maxlength="60" placeholder="e.g. Read 15 pages" autocomplete="off" required></label>
+    <div class="lbl">Icon</div><div class="picker" id="pEmoji"></div>
+    <div class="lbl">Color</div><div class="picker" id="pColor"></div>
+    <div class="lbl">Time of day</div><div class="picker" id="pTime"></div>
+    <div class="actions">
+      <button type="button" class="ghost" id="cancel">Cancel</button>
+      <button class="create">Save</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const TIMES = [
+  { id: 'morning',   label: 'Morning',   icon: '🌅', cls: 'c-cyan' },
+  { id: 'afternoon', label: 'Afternoon', icon: '☀️', cls: 'c-orange' },
+  { id: 'evening',   label: 'Evening',   icon: '🌙', cls: 'c-purple' },
+];
+const COLORS = ['cyan', 'purple', 'orange', 'green', 'pink'];
+const EMOJIS = ['🧘', '📚', '💪', '💧', '💻', '☕', '🏃', '😴', '✍️', '🎯', '🥗', '🎸'];
+const NAV = [['📊', 'Dashboard'], ['📋', 'My Habits'], ['📅', 'Weekly Routine'], ['🗺️', 'Progress Map'], ['🏆', 'Squad Quests'], ['🎁', 'Rewards'], ['⚙️', 'Settings']];
+const XP_PER = 10, XP_LEVEL = 250, CIRC = 94.25;
+
+let habits = [];
+let stats = { total: 0 };
+let filter = 'all';
+
+/* ---------- helpers ---------- */
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n[k] = v;
+    else n.setAttribute(k, v);
+  }
+  n.append(...kids);
+  return n;
+}
+const pad2 = (n) => String(n).padStart(2, '0');
+const fmt = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const todayKey = () => fmt(new Date());
+
+function streakOf(dates) {
+  const set = new Set(dates);
+  let d = new Date();
+  if (!set.has(fmt(d))) d = addDays(d, -1);
+  let n = 0;
+  while (set.has(fmt(d))) { n++; d = addDays(d, -1); }
+  return n;
+}
+const overallStreak = () => streakOf(habits.flatMap((h) => h.dates));
+
+function levelInfo() {
+  const xp = stats.total * XP_PER;
+  const level = Math.floor(xp / XP_LEVEL) + 1;
+  return { xp, level, next: level * XP_LEVEL, into: xp % XP_LEVEL };
+}
+
+const getName = () => { try { return localStorage.getItem('stride-name') || 'there'; } catch { return 'there'; } };
+function editName() {
+  const cur = getName();
+  const v = prompt('What should I call you?', cur === 'there' ? '' : cur);
+  if (v && v.trim()) {
+    try { localStorage.setItem('stride-name', v.trim().slice(0, 30)); } catch {}
+    render();
+  }
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch(path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.status === 204 ? null : res.json();
+}
+
+/* ---------- actions ---------- */
+async function load() {
+  const [h, s] = await Promise.all([api('/api/habits'), api('/api/stats')]);
+  habits = h;
+  stats = s;
+  render();
+}
+
+async function toggle(h, key) {
+  const had = h.dates.includes(key);
+  h.dates = had ? h.dates.filter((d) => d !== key) : [...h.dates, key];
+  stats.total += had ? -1 : 1;
+  render(); // instant feedback, then save
+  try {
+    await api(`/api/habits/${h.id}/toggle`, 'POST', { date: key });
+    if (!had && key === todayKey() && habits.every((x) => x.dates.includes(key))) {
+      toast('All habits done today! 🎉');
+    }
+  } catch {
+    toast('Could not save, reloading…');
+    load();
+  }
+}
+
+async function removeHabit(h) {
+  if (!confirm(`Delete “${h.name}” and its history?`)) return;
+  try { await api(`/api/habits/${h.id}`, 'DELETE'); await load(); }
+  catch { toast('Could not delete'); }
+}
+
+/* ---------- rendering ---------- */
+function renderHeader() {
+  $('greet').textContent = `Let’s crush it, ${getName()}!`;
+  $('date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+  const tk = todayKey();
+  const done = habits.filter((h) => h.dates.includes(tk)).length;
+  const pct = habits.length ? Math.round((done / habits.length) * 100) : 0;
+  $('pct').textContent = pct + '%';
+  $('ring').style.strokeDashoffset = CIRC * (1 - pct / 100);
+  $('streak').textContent = overallStreak();
+
+  const F = [{ id: 'all', label: 'All' }, ...TIMES.map((t) => ({ id: t.id, label: `${t.icon} ${t.label}` }))];
+  $('chips').replaceChildren(...F.map((f) =>
+    el('button', { class: 'chip' + (filter === f.id ? ' on' : ''), onclick: () => { filter = f.id; render(); } }, f.label)));
+}
+
+function renderRoutine() {
+  const box = $('routine');
+  box.replaceChildren(el('h2', { text: 'Daily Routine' }));
+  if (!habits.length) {
+    box.append(el('p', { class: 'empty', text: 'No habits yet. Click “Create Habit” to add your first one.' }));
+    return;
+  }
+  const tk = todayKey();
+  TIMES.filter((t) => filter === 'all' || filter === t.id).forEach((t) => {
+    const list = habits.filter((h) => h.time_of_day === t.id);
+    const done = list.filter((h) => h.dates.includes(tk)).length;
+    const sec = el('div', { class: `sec ${t.cls}` },
+      el('div', { class: 'sec-head', text: `${t.icon} ${t.label} (${done}/${list.length} done)` }));
+    if (!list.length) sec.append(el('div', { class: 'empty small', text: 'Nothing here yet' }));
+    list.forEach((h) => {
+      const isDone = h.dates.includes(tk);
+      sec.append(el('div', { class: `item c-${h.color}${isDone ? ' done' : ''}` },
+        el('button', { class: 'check', 'aria-label': `Toggle ${h.name}`, onclick: () => toggle(h, tk) }, isDone ? '✓' : ''),
+        el('span', { class: 'iname', text: `${h.emoji} ${h.name}` }),
+        el('span', { class: 'istreak', text: `🔥 ${streakOf(h.dates)}` }),
+        el('button', { class: 'x', title: 'Delete habit', onclick: () => removeHabit(h) }, '✕')));
+    });
+    box.append(sec);
+  });
+}
+
+function renderGrid() {
+  const box = $('grid');
+  box.replaceChildren(el('h2', {}, 'The Grid ', el('span', { class: 'muted', text: '(Mon – Sun)' })));
+  const list = habits.filter((h) => filter === 'all' || h.time_of_day === filter);
+  if (!list.length) {
+    box.append(el('p', { class: 'empty', text: habits.length ? 'No habits in this time of day.' : 'Your weekly grid will appear here.' }));
+    return;
+  }
+  const tk = todayKey();
+  const now = new Date();
+  const monday = addDays(now, -((now.getDay() + 6) % 7));
+  const week = [...Array(7)].map((_, i) => addDays(monday, i));
+
+  const g = el('div', { class: 'wgrid' }, el('div'));
+  week.forEach((d) => g.append(el('div', { class: 'dow' + (fmt(d) === tk ? ' today' : ''), text: d.toLocaleDateString('en-US', { weekday: 'short' }) })));
+  list.forEach((h) => {
+    g.append(el('div', { class: 'hname', text: `${h.name} ${h.emoji}` }));
+    week.forEach((d) => {
+      const key = fmt(d);
+      const future = key > tk;
+      const isDone = h.dates.includes(key);
+      const cell = el('button', {
+        class: `cell c-${h.color}${isDone ? ' done' : ''}${future ? ' future' : ''}`,
+        title: `${h.name}, ${key}`,
+        onclick: () => toggle(h, key),
+      }, isDone ? '✓' : '');
+      if (future) cell.disabled = true;
+      g.append(el('div', { class: 'cellwrap' }, cell));
+    });
+  });
+  box.append(g);
+}
+
+function renderHeat() {
+  const box = $('heat');
+  box.replaceChildren(el('h2', { text: 'Consistency Heatmap' }));
+  const tk = todayKey();
+  const days = [...Array(60)].map((_, i) => addDays(new Date(), i - 59));
+  const grid = el('div', { class: 'heat' });
+  const lead = (days[0].getDay() + 6) % 7; // align rows to Mon..Sun
+  for (let i = 0; i < lead; i++) grid.append(el('span', { class: 'hc blank' }));
+  days.forEach((d) => {
+    const key = fmt(d);
+    const n = habits.filter((h) => h.dates.includes(key)).length;
+    const r = habits.length ? n / habits.length : 0;
+    const lvl = n === 0 ? 0 : r < 0.34 ? 1 : r < 0.67 ? 2 : r < 1 ? 3 : 4;
+    grid.append(el('span', { class: `hc l${lvl}${key === tk ? ' now' : ''}`, title: `${key}: ${n}/${habits.length} habits` }));
+  });
+  box.append(grid, el('div', { class: 'muted small', text: '60-day consistency' }));
+}
+
+function renderXP() {
+  const { xp, level, next, into } = levelInfo();
+  const fill = el('div', { class: 'fill' });
+  fill.style.width = (into / XP_LEVEL) * 100 + '%';
+  $('xp').replaceChildren(
+    el('h2', { text: 'XP & Leveling Progress' }),
+    el('div', { class: 'xprow' },
+      el('span', { text: `${xp.toLocaleString()} / ${next.toLocaleString()} XP` }),
+      el('span', { class: 'lvl', text: `Level ${level}` })),
+    el('div', { class: 'bar' }, fill));
+}
+
+function renderProfile() {
+  const name = getName();
+  $('avatar').textContent = name === 'there' ? '🙂' : name[0].toUpperCase();
+  $('meName').textContent = name === 'there' ? 'Set your name' : name;
+  $('meLvl').textContent = `LVL ${levelInfo().level} ⚡`;
+  $('meStreak').textContent = `🔥 ${overallStreak()}-day streak`;
+}
+
+function render() {
+  renderHeader(); renderRoutine(); renderGrid(); renderHeat(); renderXP(); renderProfile();
+}
+
+/* ---------- create-habit dialog ---------- */
+const draft = { emoji: EMOJIS[0], color: 'cyan', time_of_day: 'morning' };
+
+function picker(boxId, items, key, make) {
+  const box = $(boxId);
+  box.replaceChildren();
+  items.forEach((it) => {
+    const b = el('button', {
+      type: 'button',
+      class: 'opt' + (draft[key] === it.value ? ' sel' : ''),
+      onclick: () => {
+        draft[key] = it.value;
+        box.querySelectorAll('.opt').forEach((x) => x.classList.remove('sel'));
+        b.classList.add('sel');
+      },
+    });
+    make(b, it);
+    box.append(b);
+  });
+}
+
+function openDialog() {
+  draft.emoji = EMOJIS[0]; draft.color = 'cyan'; draft.time_of_day = 'morning';
+  $('hname').value = '';
+  picker('pEmoji', EMOJIS.map((e) => ({ value: e })), 'emoji', (b, it) => { b.textContent = it.value; });
+  picker('pColor', COLORS.map((c) => ({ value: c })), 'color', (b, it) => { b.classList.add('swatch', 'c-' + it.value); b.title = it.value; });
+  picker('pTime', TIMES.map((t) => ({ value: t.id, label: `${t.icon} ${t.label}` })), 'time_of_day', (b, it) => { b.textContent = it.label; });
+  $('dlg').showModal();
+  $('hname').focus();
+}
+
+$('newForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('hname').value.trim();
+  if (!name) return;
+  try {
+    await api('/api/habits', 'POST', { name, ...draft });
+    $('dlg').close();
+    await load();
+  } catch { toast('Could not create habit'); }
+};
+$('cancel').onclick = () => $('dlg').close();
+$('dlg').addEventListener('click', (e) => { if (e.target === $('dlg')) $('dlg').close(); });
+$('openDlg').onclick = openDialog;
+
+/* ---------- init ---------- */
+$('greet').onclick = editName;
+$('me').onclick = editName;
+$('nav').replaceChildren(...NAV.map(([icon, label], i) =>
+  el('button', { class: 'nav' + (i === 0 ? ' active' : ''), onclick: () => { if (i) toast(`${label} is coming soon`); } }, `${icon}  ${label}`)));
+load().catch(() => toast('Cannot reach the API'));
+</script>
+</body>
+</html>
