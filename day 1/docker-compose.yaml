@@ -1,0 +1,21 @@
+services:
+  simple-app:
+    build: ./simple-docker
+    ports: 
+      - "9007:80"
+
+
+  mydb:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports: 
+      - "9005:5432"
+    volumes:
+      - mydb:/var/lib/postgresql/data
+
+volumes:
+  mydb:
+    external: true
