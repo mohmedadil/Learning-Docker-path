@@ -4,7 +4,7 @@
 
 رفع تطبيق `my-simple-app` إلى Docker Hub باستخدام Repository عام، ثم حذف
 الـ local tag وتجربة تنزيل الـ image مرة أخرى باستخدام `docker pull`.
-![Docker Hub Push and Pull](PUSH-SIMPLE-APP.png)
+![PUSH-SIMPLE-APP.PNG](PUSH-SIMPLE-APP.PNG)
 ## Repository
 
 -   Docker Hub repository: `mohmedadil55/my-simple-app`
